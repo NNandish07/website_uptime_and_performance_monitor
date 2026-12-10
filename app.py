@@ -100,23 +100,8 @@ def init_db():
             )
 
         now = datetime.now().astimezone().isoformat(timespec="seconds")
-        # Some older project databases have a required created_at column.
-        # Detect legacy columns and populate them instead of deleting the database.
-        columns_info = conn.execute("PRAGMA table_info(monitored_sites)").fetchall()
-        column_names = {row["name"] for row in columns_info}
-
-        conn.execute(
-            "UPDATE monitored_sites SET added_at = ? WHERE added_at IS NULL OR added_at = ''",
-            (now,)
-        )
-        if "created_at" in column_names:
-            conn.execute(
-                "UPDATE monitored_sites SET created_at = ? WHERE created_at IS NULL OR created_at = ''",
-                (now,)
-            )
-
-        # Seed defaults while satisfying every known legacy timestamp column.
-        # Existing monitoring history and custom URLs are preserved.
+        # Seed defaults even when an older database has a different UNIQUE constraint.
+        # Existing checks/history are never deleted.
         for site in DEFAULT_SITES:
             existing = conn.execute(
                 "SELECT id FROM monitored_sites WHERE url = ? LIMIT 1", (site,)
@@ -125,20 +110,15 @@ def init_db():
                 conn.execute(
                     "UPDATE monitored_sites SET source = 'predefined' WHERE url = ?", (site,)
                 )
-                continue
-
-            insert_columns = ["url", "source", "added_at"]
-            insert_values = [site, "predefined", now]
-            if "created_at" in column_names:
-                insert_columns.append("created_at")
-                insert_values.append(now)
-
-            placeholders = ", ".join(["?"] * len(insert_columns))
-            column_sql = ", ".join(insert_columns)
-            conn.execute(
-                f"INSERT INTO monitored_sites ({column_sql}) VALUES ({placeholders})",
-                insert_values
-            )
+            else:
+                conn.execute(
+                    "INSERT INTO monitored_sites(url, source, added_at) VALUES (?, 'predefined', ?)",
+                    (site, now)
+                )
+        conn.execute(
+            "UPDATE monitored_sites SET added_at = ? WHERE added_at IS NULL OR added_at = ''",
+            (now,)
+        )
 
 
 def check_site(url):
