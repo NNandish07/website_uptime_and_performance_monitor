@@ -1152,9 +1152,10 @@ def monitor_loop():
 # MAIN
 # =====================================================
 
-if __name__ == "__main__":
+# Initialize database when application starts
+init_db()
 
-    init_db()
+if __name__ == "__main__":
 
     monitor_thread = threading.Thread(
         target=monitor_loop,
