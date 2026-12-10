@@ -1,36 +1,38 @@
 # Website Uptime & Performance Monitor
 
-## Project Overview
-A Python-based application that monitors website availability and performance by checking HTTP status codes, response times and downtime.
+A Flask-based website monitoring dashboard with predefined website monitoring, instant live URL checks, custom continuous monitoring, SQLite history, uptime statistics, charts, JSON API, and CSV export.
 
 ## Features
-- Monitor multiple websites.
-- Check website availability (UP/DOWN).
-- Measure response time.
-- Track HTTP status codes.
-- Store monitoring results in SQLite.
-- Display performance statistics and reports.
-- Identify slow and unavailable websites.
+- Monitors 15 predefined public websites automatically.
+- Checks any public HTTP/HTTPS URL on demand.
+- Adds a live-checked website to continuous monitoring.
+- Shows current UP/DOWN status, HTTP status, and response time.
+- Stores check history in SQLite (`monitor.db`).
+- Displays overall uptime, current status counts, response-time charts, and seven-day analytics.
+- Exports check history as CSV and exposes a JSON summary endpoint.
+- Migrates older monitoring databases without deleting check history.
 
-## Technologies Used
-- Python
-- Requests
-- SQLite
-- Streamlit
-- Plotly
+## Run locally
 
-## Project Modules
-1. Website Monitoring
-2. Response Time Analysis
-3. Database Management
-4. Performance Dashboard
-5. Report Generation
+```bash
+python -m venv venv
+```
 
-## Project Objective
-To develop a simple and effective website monitoring system that helps identify website availability issues and analyze performance.
+Windows:
+```bash
+venv\Scripts\activate
+```
 
-## How to Run
-Installation and execution instructions will be added after implementation.
+Install dependencies and start:
+```bash
+pip install -r requirements.txt
+python app.py
+```
 
-## Project Type
-Individual Micro Project
+Open http://127.0.0.1:5000
+
+## Notes
+- `monitor.db` is created automatically beside `app.py` and should not be committed to GitHub.
+- Automatic checks run every 60 seconds.
+- The dashboard uses Chart.js from its public CDN, so charts need an internet connection.
+- This project is intended for educational monitoring of public websites. Only add websites you are authorized to test.
