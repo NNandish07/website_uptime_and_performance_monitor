@@ -47,8 +47,30 @@ app = Flask(__name__)
 # =====================================================
 
 def connect_db():
+    """Open the SQLite database and guarantee the required table exists."""
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
+
+    # Create the schema on every new connection. This is intentionally
+    # idempotent and protects the deployed app if its database starts empty.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS checks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            url TEXT NOT NULL,
+            checked_at TEXT NOT NULL,
+            status_code INTEGER,
+            response_time_ms REAL,
+            is_up INTEGER NOT NULL,
+            error TEXT
+        )
+    """)
+    conn.execute("""
+        CREATE INDEX IF NOT EXISTS idx_checks_url_time
+        ON checks(url, checked_at)
+    """)
+    conn.commit()
     return conn
 
 
@@ -68,31 +90,17 @@ def load_sites():
 
 
 def init_db():
+    """Initialize/repair the database before the application starts."""
     with connect_db() as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS checks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                url TEXT NOT NULL,
-                checked_at TEXT NOT NULL,
-                status_code INTEGER,
-                response_time_ms REAL,
-                is_up INTEGER NOT NULL,
-                error TEXT
-            )
-        """)
-
-        conn.execute("""
-            CREATE INDEX IF NOT EXISTS idx_checks_url_time
-            ON checks(url, checked_at)
-        """)
-
         # Correct previously recorded HTTP 4xx responses.
         conn.execute("""
             UPDATE checks
             SET is_up = 1
             WHERE status_code >= 400
-            AND status_code < 500
+              AND status_code < 500
         """)
+
+    print(f"Database ready: {DB_PATH}")
 
 
 # =====================================================
@@ -1152,7 +1160,7 @@ def monitor_loop():
 # MAIN
 # =====================================================
 
-# Initialize database when application starts
+# Initialize database when the module is imported (also happens under Gunicorn).
 init_db()
 
 if __name__ == "__main__":
