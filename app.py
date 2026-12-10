@@ -3,17 +3,16 @@ import re
 import time
 import socket
 import ipaddress
+import sqlite3
 import threading
 from datetime import datetime
 from urllib.parse import urlparse
 
 import requests
-import psycopg
-from psycopg.rows import dict_row
 from flask import Flask, Response, jsonify, redirect, render_template_string, request, url_for, flash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+DB_PATH = os.path.join(BASE_DIR, "monitor.db")
 CHECK_INTERVAL = 60
 TIMEOUT = 12
 
@@ -33,9 +32,9 @@ app.secret_key = os.environ.get("SECRET_KEY", "demo-secret-change-before-deploym
 
 
 def connect_db():
-    if not DATABASE_URL:
-        raise RuntimeError("DATABASE_URL is not configured. Add your Neon connection string in the hosting environment.")
-    return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10)
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 def valid_public_url(raw_url):
@@ -61,41 +60,85 @@ def valid_public_url(raw_url):
 
 
 def init_db():
-    now = datetime.now().astimezone().isoformat(timespec="seconds")
     with connect_db() as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS checks (
-                id BIGSERIAL PRIMARY KEY,
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
                 url TEXT NOT NULL,
                 checked_at TEXT NOT NULL,
                 status_code INTEGER,
-                response_time_ms DOUBLE PRECISION,
+                response_time_ms REAL,
                 is_up INTEGER NOT NULL,
                 error TEXT
             )
         """)
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_checks_url_time ON checks(url, checked_at)")
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_checks_url_time
+            ON checks(url, checked_at)
+        """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS monitored_sites (
-                id BIGSERIAL PRIMARY KEY,
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
                 url TEXT NOT NULL UNIQUE,
                 source TEXT NOT NULL DEFAULT 'custom',
-                added_at TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT ''
+                added_at TEXT NOT NULL
             )
         """)
-        # Keep compatibility with databases created by earlier app versions.
-        conn.execute("ALTER TABLE monitored_sites ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'custom'")
-        conn.execute("ALTER TABLE monitored_sites ADD COLUMN IF NOT EXISTS added_at TEXT NOT NULL DEFAULT ''")
-        conn.execute("ALTER TABLE monitored_sites ADD COLUMN IF NOT EXISTS created_at TEXT NOT NULL DEFAULT ''")
-        conn.execute("UPDATE monitored_sites SET added_at = %s WHERE added_at IS NULL OR added_at = ''", (now,))
-        conn.execute("UPDATE monitored_sites SET created_at = %s WHERE created_at IS NULL OR created_at = ''", (now,))
+
+        # Migrate an older monitored_sites table without deleting its data.
+        columns = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(monitored_sites)").fetchall()
+        }
+        if "source" not in columns:
+            conn.execute(
+                "ALTER TABLE monitored_sites ADD COLUMN source TEXT NOT NULL DEFAULT 'custom'"
+            )
+        if "added_at" not in columns:
+            conn.execute(
+                "ALTER TABLE monitored_sites ADD COLUMN added_at TEXT NOT NULL DEFAULT ''"
+            )
+
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        # Some older project databases have a required created_at column.
+        # Detect legacy columns and populate them instead of deleting the database.
+        columns_info = conn.execute("PRAGMA table_info(monitored_sites)").fetchall()
+        column_names = {row["name"] for row in columns_info}
+
+        conn.execute(
+            "UPDATE monitored_sites SET added_at = ? WHERE added_at IS NULL OR added_at = ''",
+            (now,)
+        )
+        if "created_at" in column_names:
+            conn.execute(
+                "UPDATE monitored_sites SET created_at = ? WHERE created_at IS NULL OR created_at = ''",
+                (now,)
+            )
+
+        # Seed defaults while satisfying every known legacy timestamp column.
+        # Existing monitoring history and custom URLs are preserved.
         for site in DEFAULT_SITES:
-            conn.execute("""
-                INSERT INTO monitored_sites(url, source, added_at, created_at)
-                VALUES (%s, 'predefined', %s, %s)
-                ON CONFLICT (url) DO UPDATE SET source = 'predefined'
-            """, (site, now, now))
+            existing = conn.execute(
+                "SELECT id FROM monitored_sites WHERE url = ? LIMIT 1", (site,)
+            ).fetchone()
+            if existing:
+                conn.execute(
+                    "UPDATE monitored_sites SET source = 'predefined' WHERE url = ?", (site,)
+                )
+                continue
+
+            insert_columns = ["url", "source", "added_at"]
+            insert_values = [site, "predefined", now]
+            if "created_at" in column_names:
+                insert_columns.append("created_at")
+                insert_values.append(now)
+
+            placeholders = ", ".join(["?"] * len(insert_columns))
+            column_sql = ", ".join(insert_columns)
+            conn.execute(
+                f"INSERT INTO monitored_sites ({column_sql}) VALUES ({placeholders})",
+                insert_values
+            )
 
 
 def check_site(url):
@@ -117,7 +160,7 @@ def check_site(url):
     with connect_db() as conn:
         conn.execute("""
             INSERT INTO checks(url, checked_at, status_code, response_time_ms, is_up, error)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            VALUES (?, ?, ?, ?, ?, ?)
         """, (url, checked_at, status_code, elapsed, is_up, error))
     return {
         "url": url, "status_code": status_code,
@@ -153,7 +196,7 @@ def get_latest_status():
 def get_latest_for_url(url):
     with connect_db() as conn:
         row = conn.execute(
-            "SELECT * FROM checks WHERE url = %s ORDER BY id DESC LIMIT 1", (url,)
+            "SELECT * FROM checks WHERE url = ? ORDER BY id DESC LIMIT 1", (url,)
         ).fetchone()
     return dict(row) if row else None
 
@@ -164,10 +207,10 @@ def get_summary():
             SELECT COUNT(*) total,
             SUM(CASE WHEN is_up=1 THEN 1 ELSE 0 END) successful,
             SUM(CASE WHEN is_up=0 THEN 1 ELSE 0 END) failures,
-            ROUND(AVG(response_time_ms)::numeric,2) avg_response FROM checks
+            ROUND(AVG(response_time_ms),2) avg_response FROM checks
         """).fetchone()
         per_site = conn.execute("""
-            SELECT url, COUNT(*) checks, ROUND(AVG(response_time_ms)::numeric,2) avg_ms,
+            SELECT url, COUNT(*) checks, ROUND(AVG(response_time_ms),2) avg_ms,
             ROUND(100.0*SUM(is_up)/COUNT(*),2) uptime,
             SUM(CASE WHEN is_up=0 THEN 1 ELSE 0 END) failures
             FROM checks GROUP BY url ORDER BY avg_ms DESC
@@ -181,22 +224,22 @@ def get_summary():
             SELECT COUNT(*) total,
             SUM(CASE WHEN is_up=1 THEN 1 ELSE 0 END) successful,
             SUM(CASE WHEN is_up=0 THEN 1 ELSE 0 END) failures,
-            ROUND(AVG(response_time_ms)::numeric,2) avg_response
-            FROM checks WHERE checked_at::timestamptz >= NOW() - INTERVAL '7 days'
+            ROUND(AVG(response_time_ms),2) avg_response
+            FROM checks WHERE datetime(checked_at)>=datetime('now','-7 days')
         """).fetchone()
         daily = conn.execute("""
             SELECT substr(checked_at,1,10) day, COUNT(*) checks,
             SUM(CASE WHEN is_up=0 THEN 1 ELSE 0 END) failures,
-            ROUND(AVG(response_time_ms)::numeric,2) avg_response,
+            ROUND(AVG(response_time_ms),2) avg_response,
             ROUND(100.0*SUM(is_up)/COUNT(*),2) uptime
-            FROM checks WHERE checked_at::timestamptz >= NOW() - INTERVAL '7 days'
+            FROM checks WHERE datetime(checked_at)>=datetime('now','-7 days')
             GROUP BY substr(checked_at,1,10) ORDER BY day
         """).fetchall()
         weekly_sites = conn.execute("""
-            SELECT url, COUNT(*) checks, ROUND(AVG(response_time_ms)::numeric,2) avg_response,
+            SELECT url, COUNT(*) checks, ROUND(AVG(response_time_ms),2) avg_response,
             ROUND(100.0*SUM(is_up)/COUNT(*),2) uptime,
             SUM(CASE WHEN is_up=0 THEN 1 ELSE 0 END) failures
-            FROM checks WHERE checked_at::timestamptz >= NOW() - INTERVAL '7 days'
+            FROM checks WHERE datetime(checked_at)>=datetime('now','-7 days')
             GROUP BY url ORDER BY avg_response DESC
         """).fetchall()
         recent_failures = conn.execute("""
@@ -294,7 +337,7 @@ Response time: <b>{{live_result.response_time_ms}} ms</b><br><small>Checked: {{l
 {% for r in s.per_site %}<tr><td>{{r.url}}</td><td>{{r.checks}}</td><td>{{r.avg_ms}}</td><td>{{r.uptime}}%</td><td>{{r.failures}}</td></tr>{% else %}<tr><td colspan="5">No records yet.</td></tr>{% endfor %}</table></div></div>
 <div class="panel"><h2>Recent Failed Checks</h2><div class="table-wrap"><table><tr><th>Website</th><th>Time</th><th>HTTP</th><th>Response</th><th>Error</th></tr>
 {% for r in s.recent_failures %}<tr><td>{{r.url}}</td><td>{{r.checked_at}}</td><td>{{r.status_code if r.status_code is not none else '—'}}</td><td>{{r.response_time_ms}} ms</td><td>{{r.error or '—'}}</td></tr>{% else %}<tr><td colspan="5">No failed checks recorded.</td></tr>{% endfor %}</table></div></div>
-<p class="muted">Automatic monitoring interval: {{interval}} seconds. Data is stored in Neon PostgreSQL. Live checks are recorded in the same history.</p>
+<p class="muted">Automatic monitoring interval: {{interval}} seconds. Data is stored in SQLite (monitor.db). Live checks are recorded in the same history.</p>
 </main>
 <script>
 const sites={{s.per_site|tojson}}, hours={{s.hourly|tojson}}, daily={{s.daily|tojson}};
@@ -343,12 +386,12 @@ def add_site():
         return redirect(url_for("dashboard"))
     with connect_db() as conn:
         existing = conn.execute(
-            "SELECT id FROM monitored_sites WHERE url = %s LIMIT 1", (url,)
+            "SELECT id FROM monitored_sites WHERE url = ? LIMIT 1", (url,)
         ).fetchone()
         if not existing:
             conn.execute(
-                "INSERT INTO monitored_sites(url,source,added_at,created_at) VALUES (%s, 'custom', %s, %s)",
-                (url, datetime.now().astimezone().isoformat(timespec="seconds"), datetime.now().astimezone().isoformat(timespec="seconds"))
+                "INSERT INTO monitored_sites(url,source,added_at) VALUES (?, 'custom', ?)",
+                (url, datetime.now().astimezone().isoformat(timespec="seconds"))
             )
             flash("Website added to continuous monitoring.")
         else:
@@ -360,7 +403,7 @@ def add_site():
 def remove_site():
     url = request.form.get("url", "")
     with connect_db() as conn:
-        conn.execute("DELETE FROM monitored_sites WHERE url=%s AND source='custom'", (url,))
+        conn.execute("DELETE FROM monitored_sites WHERE url=? AND source='custom'", (url,))
     flash("Custom website removed from continuous monitoring. Existing history is retained.")
     return redirect(url_for("dashboard"))
 
