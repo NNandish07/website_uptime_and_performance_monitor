@@ -1,6 +1,7 @@
-**SitePulse : Website Availability and Performance Monitoring System**
+# SitePulse
+## Website Availability and Performance Monitoring System
 
-A Python Flask-based web application designed to monitor website availability, measure response time, track HTTP status codes and maintain monitoring history through a centralized dashboard.
+SitePulse is a Python Flask-based web application designed to monitor website availability, measure response time, track HTTP status codes and maintain monitoring history through a centralized dashboard.
 
 The application supports registered users and guest users, providing a simple interface to check website availability and analyse performance.
 
@@ -48,10 +49,14 @@ The application follows a client-server architecture.
 3. The website monitoring module sends HTTP/HTTPS requests to external websites.
 4. Response information is processed to determine website availability and response time.
 5. Registered-user monitoring records are stored in Neon PostgreSQL.
-6. Guest monitoring information is maintained temporarily in the browser session.
+6. Guest monitoring information is maintained temporarily in the session.
 7. Monitoring results and analytics are displayed through the dashboard.
 
 ## Application Access
+
+**Application Name:** SitePulse
+
+**Project Title:** Website Availability and Performance Monitoring System
 
 **Live Application:**
 
@@ -163,7 +168,7 @@ The application collects and displays the following information:
 | HTTP Status Code | Response code received from the website |
 | Response Time | Time taken to receive a response in milliseconds |
 | Availability Status | UP or DOWN status |
-| Uptime Percentage | Percentage of successful checks |
+| Uptime Percentage | Percentage of checks classified as UP |
 | Error Details | Request or connection failure information |
 | Timestamp | Date and time of each monitoring check |
 
@@ -185,9 +190,11 @@ The application collects and displays the following information:
 
 ## Project Information
 
-**Project Title:** Website Uptime & Performance Monitor
+**Project Name:** SitePulse
 
-**Project Type:** Web Application / Microproject
+**Project Title:** Website Availability and Performance Monitoring System
+
+**Project Type:** Web Application / Academic Microproject
 
 **Programming Language:** Python
 
@@ -195,7 +202,7 @@ The application collects and displays the following information:
 
 **Database:** PostgreSQL
 
-**GitHub:** [NNandish07](https://github.com/NNandish07)
+**GitHub:** https://github.com/NNandish07
 
 ---
 
