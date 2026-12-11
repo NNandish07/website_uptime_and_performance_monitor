@@ -40,6 +40,8 @@ The application supports registered users and guest users, providing a simple in
 | Application Deployment | Render |
 
 ## System Architecture
+<img width="1022" height="530" alt="image" src="https://github.com/user-attachments/assets/db1b6fc7-743b-47f7-81bb-38297d0ceb47" />
+
 
 The application follows a client-server architecture.
 
