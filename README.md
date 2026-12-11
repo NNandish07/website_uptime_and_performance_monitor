@@ -1,38 +1,95 @@
 # Website Uptime & Performance Monitor
 
-A Flask-based website monitoring dashboard with predefined website monitoring, instant live URL checks, custom continuous monitoring, SQLite history, uptime statistics, charts, JSON API, and CSV export.
+A Python Flask-based web application for monitoring website availability, measuring response time, and maintaining monitoring history.
 
 ## Features
-- Monitors 15 predefined public websites automatically.
-- Checks any public HTTP/HTTPS URL on demand.
-- Adds a live-checked website to continuous monitoring.
-- Shows current UP/DOWN status, HTTP status, and response time.
-- Stores check history in SQLite (`monitor.db`).
-- Displays overall uptime, current status counts, response-time charts, and seven-day analytics.
-- Exports check history as CSV and exposes a JSON summary endpoint.
-- Migrates older monitoring databases without deleting check history.
 
-## Run locally
+- Monitors 15 predefined public websites for registered users.
+- Checks public HTTP/HTTPS URLs on demand.
+- Supports custom website URL monitoring.
+- Provides registered-user login and registration.
+- Offers guest access without account registration.
+- Displays website UP/DOWN status, HTTP status codes, and response time.
+- Provides temporary monitoring for guest users.
+- Stores registered-user monitoring records in PostgreSQL.
+- Displays uptime statistics, response-time charts, and monitoring history.
+- Supports CSV export and a JSON summary endpoint.
+- Provides an online dashboard accessible through a web browser.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming |
+| Flask | Web application framework |
+| HTML and CSS | User interface |
+| Requests | HTTP/HTTPS monitoring |
+| PostgreSQL | Database |
+| Neon | Hosted database |
+| Render | Application deployment |
+
+## Application Architecture
+
+The application follows a client-server architecture. Users access the web interface through a browser. The Flask backend processes requests and performs website monitoring. Registered-user monitoring records are stored in Neon PostgreSQL, while guest monitoring data is maintained temporarily.
+
+## Live Application
+
+https://website-uptime-monitoring-nandish.onrender.com
+
+## Run Locally
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/NNandish07/website_uptime_and_performance_monitor.git
+cd website_uptime_and_performance_monitor
+```
+
+### 2. Create a virtual environment
 
 ```bash
 python -m venv venv
 ```
 
+### 3. Activate the environment
+
 Windows:
+
 ```bash
 venv\Scripts\activate
 ```
 
-Install dependencies and start:
+### 4. Install dependencies
+
 ```bash
 pip install -r requirements.txt
+```
+
+### 5. Configure environment variables
+
+Configure the required `DATABASE_URL` and `SECRET_KEY` values before running the application.
+
+### 6. Start the application
+
+```bash
 python app.py
 ```
 
-Open http://127.0.0.1:5000
+Open the application at:
 
-## Notes
-- `monitor.db` is created automatically beside `app.py` and should not be committed to GitHub.
-- Automatic checks run every 60 seconds.
-- The dashboard uses Chart.js from its public CDN, so charts need an internet connection.
-- This project is intended for educational monitoring of public websites. Only add websites you are authorized to test.
+http://127.0.0.1:5000
+
+## Repository Structure
+
+```text
+website_uptime_and_performance_monitor/
+│
+├── app.py
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+## Deployment
+
+The application is hosted on Render, with Neon PostgreSQL used for persistent registered-user data storage.
