@@ -1,4 +1,4 @@
-# Website Uptime & Performance Monitor
+SitePulse : Website Availability and Performance Monitoring System
 
 A Python Flask-based web application designed to monitor website availability, measure response time, track HTTP status codes and maintain monitoring history through a centralized dashboard.
 
@@ -61,7 +61,7 @@ https://website-uptime-monitoring-nandish.onrender.com
 
 https://github.com/NNandish07/website_uptime_and_performance_monitor
 
-## 💻 Run Locally
+## Run Locally
 
 Follow these steps to run the application on your local machine.
 
