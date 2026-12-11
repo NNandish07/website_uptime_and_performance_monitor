@@ -1,4 +1,4 @@
-SitePulse : Website Availability and Performance Monitoring System
+**SitePulse : Website Availability and Performance Monitoring System**
 
 A Python Flask-based web application designed to monitor website availability, measure response time, track HTTP status codes and maintain monitoring history through a centralized dashboard.
 
