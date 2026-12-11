@@ -53,10 +53,6 @@ The application follows a client-server architecture.
 
 ## Application Access
 
-**Application Name:** SitePulse
-
-**Project Title:** Website Availability and Performance Monitoring System
-
 **Live Application:**
 
 https://website-uptime-monitoring-nandish.onrender.com
