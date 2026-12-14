@@ -1,14 +1,64 @@
-# SitePulse: Website Availability and Performance Monitoring System
+# SitePulse – Website Availability and Performance Monitoring System
 
-SitePulse is a Python Flask-based web application designed to monitor website availability, measure response time, track HTTP status codes and maintain monitoring history through a centralized dashboard.
+**Monitor. Measure. Analyze.**
 
-The application supports registered users and guest users, providing a simple interface to check website availability and analyse performance.
+## Project Overview
+
+SitePulse is a Python Flask-based web application developed to monitor website availability, measure response time and maintain monitoring records through a centralized dashboard.
+
+The application provides two access options: registered-user access and guest access. Registered users can monitor predefined websites, add their own URLs and maintain monitoring history. Guest users can check websites and perform temporary monitoring without creating an account.
+
+The system checks website availability by sending HTTP/HTTPS requests and displays the response status, response time and other monitoring details through a dashboard.
+
+## Live Project
+
+**Live Application:** https://website-uptime-monitoring-nandish.onrender.com/
+
+**GitHub Repository:** https://github.com/NNandish07/website_uptime_and_performance_monitor
+
+## Project Screenshots
+
+### 1. Welcome Page
+
+The welcome page provides two options: registered-user login or guest access for temporary website monitoring.
+
+![SitePulse Welcome Page](screenshots/welcome-page.png)
+
+### 2. User Registration and Login
+
+New users can create an account, while existing users can log in to access their personalized monitoring dashboard.
+
+![SitePulse Registration Page](screenshots/registration-login.png)
+
+### 3. Guest Monitoring Interface
+
+Guest users can enter website URLs and check their availability without creating an account. Temporary monitoring is available while the guest session remains active.
+
+![SitePulse Guest Monitoring](screenshots/guest-monitoring.png)
+
+### 4. Registered User Dashboard
+
+The dashboard allows registered users to check websites, add custom URLs, view monitoring statistics and access their monitoring records.
+
+![SitePulse User Dashboard](screenshots/user-dashboard.png)
+
+### 5. Website Monitoring Results
+
+The dashboard displays website availability, response-time information, uptime statistics and performance charts.
+
+![SitePulse Monitoring Results](screenshots/monitoring-results.png)
+
+### 6. CSV Export
+
+Users can download their monitoring records in CSV format for offline reference and analysis.
+
+![SitePulse CSV Export](screenshots/csv-export.png)
 
 ## Features
 
-- **15 Predefined Websites:** Monitor 15 commonly used websites through a registered account.
+- **15 Predefined Websites:** Monitor commonly used websites through a registered account.
 - **Custom URL Monitoring:** Add and monitor your own public website URLs.
-- **User Authentication:** Secure registration and login functionality with password hashing.
+- **User Authentication:** Registration and login functionality with password hashing.
 - **Guest Access:** Check websites without creating an account.
 - **Website Availability:** Identify website status as UP or DOWN.
 - **Response Time Measurement:** Measure website response time in milliseconds.
@@ -22,120 +72,58 @@ The application supports registered users and guest users, providing a simple in
 - **JSON API:** Access monitoring summaries through a JSON endpoint.
 - **Concurrent Monitoring:** Check multiple websites simultaneously using Python ThreadPoolExecutor.
 
-## Technology Stack
+## Technologies Used
 
-| Category | Technology |
+| Technology | Purpose |
 |---|---|
-| Programming Language | Python |
-| Backend Framework | Flask |
-| Frontend | HTML |
-| Styling | CSS |
-| Client-side Scripting | JavaScript |
-| Chart Library | Chart.js |
-| HTTP Requests | Python Requests |
-| Database | PostgreSQL |
-| Database Driver | Psycopg |
-| Password Security | Werkzeug |
-| Database Hosting | Neon |
-| Application Deployment | Render |
+| Python | Backend development |
+| Flask | Web application framework |
+| HTML | Frontend structure |
+| CSS | Interface styling |
+| JavaScript | Frontend functionality |
+| Chart.js | Data visualization |
+| Python Requests | Sending HTTP/HTTPS requests |
+| PostgreSQL | Database management |
+| Psycopg | PostgreSQL connectivity |
+| Werkzeug | Password hashing |
+| Neon | Cloud database hosting |
+| Render | Application deployment |
 
-## System Architecture
-<img width="1022" height="530" alt="image" src="https://github.com/user-attachments/assets/db1b6fc7-743b-47f7-81bb-38297d0ceb47" />
+## How the Project Works
 
+1. Users access SitePulse through a web browser.
+2. Users choose registered-user access or guest access.
+3. The Flask backend handles website monitoring requests.
+4. The monitoring module sends HTTP/HTTPS requests to the selected websites.
+5. The system records HTTP status codes, response times and availability status.
+6. Registered-user monitoring records are stored in PostgreSQL hosted through Neon.
+7. Guest monitoring results are maintained temporarily during the session.
+8. The dashboard displays monitoring results, statistics and performance charts.
+9. Registered users can download their monitoring records in CSV format.
 
-The application follows a client-server architecture.
+## Project Modules
 
-1. Users access the application through a web browser.
-2. The Flask backend handles authentication and monitoring requests.
-3. The website monitoring module sends HTTP/HTTPS requests to external websites.
-4. Response information is processed to determine website availability and response time.
-5. Registered-user monitoring records are stored in Neon PostgreSQL.
-6. Guest monitoring information is maintained temporarily in the session.
-7. Monitoring results and analytics are displayed through the dashboard.
+1. User Registration and Login
+2. Guest Website Monitoring
+3. Website Availability Checking
+4. Response Time Measurement
+5. Automatic and Manual Monitoring
+6. Database Management
+7. Dashboard and Performance Analytics
+8. CSV Export and JSON API
 
-## Application Access
+## Project Objective
 
-**Live Application:**
-
-https://website-uptime-monitoring-nandish.onrender.com
-
-**GitHub Repository:**
-
-https://github.com/NNandish07/website_uptime_and_performance_monitor
-
-## Run Locally
-
-Follow these steps to run the application on your local machine.
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/NNandish07/website_uptime_and_performance_monitor.git
-```
-
-### 2. Navigate to the Project Folder
-
-```bash
-cd website_uptime_and_performance_monitor
-```
-
-### 3. Create a Virtual Environment
-
-```bash
-python -m venv venv
-```
-
-### 4. Activate the Virtual Environment
-
-**Windows:**
-
-```bash
-venv\Scripts\activate
-```
-
-**Linux / Ubuntu:**
-
-```bash
-source venv/bin/activate
-```
-
-### 5. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 6. Configure Environment Variables
-
-Configure the following environment variables before starting the application:
-
-| Variable | Description |
-|---|---|
-| `DATABASE_URL` | PostgreSQL database connection string |
-| `SECRET_KEY` | Flask application secret key |
-
-Use your own credentials. Never upload database passwords or secret keys to GitHub.
-
-### 7. Run the Application
-
-```bash
-python app.py
-```
-
-### 8. Open in Browser
-
-```text
-http://127.0.0.1:5000
-```
+The main objective of SitePulse is to provide a simple and centralized platform for checking website availability and measuring response performance. It helps users monitor multiple websites, identify unavailable websites and view monitoring results through a single dashboard.
 
 ## Database
 
-The application uses **PostgreSQL**, hosted through **Neon**.
+SitePulse uses **PostgreSQL**, hosted through **Neon**, to maintain registered-user information and monitoring records.
 
-The database maintains:
+The database stores:
 
 - Registered user information.
-- User-specific predefined and custom website lists.
+- Predefined and custom website details.
 - Website monitoring history.
 - HTTP status codes.
 - Response-time measurements.
@@ -144,63 +132,28 @@ The database maintains:
 
 Guest monitoring results are temporary and are not stored as permanent database records.
 
-## Deployment
+## Project Details
 
-The application is deployed using **Render**, making it accessible through a public web browser.
-
-**Deployment Configuration:**
-
-- Application Hosting: Render
-- Database Hosting: Neon PostgreSQL
-- Backend: Python Flask
-- Environment Variables: `DATABASE_URL` and `SECRET_KEY`
-
-## Monitoring Metrics
-
-The application collects and displays the following information:
-
-| Metric | Description |
+| Detail | Information |
 |---|---|
-| Website URL | Address of the monitored website |
-| HTTP Status Code | Response code received from the website |
-| Response Time | Time taken to receive a response in milliseconds |
-| Availability Status | UP or DOWN status |
-| Uptime Percentage | Percentage of checks classified as UP |
-| Error Details | Request or connection failure information |
-| Timestamp | Date and time of each monitoring check |
-
-## Limitations
-
-- Monitoring depends on internet connectivity and external website availability.
-- Response times may vary depending on network conditions.
-- The application focuses on external website availability rather than internal server diagnostics.
-- Guest monitoring information is temporary.
-- Advanced alerting and notification features are not currently implemented.
+| Project Name | SitePulse |
+| Project Title | Website Availability and Performance Monitoring System |
+| Project Type | Individual Micro Project |
+| Programming Language | Python |
+| Backend Framework | Flask |
+| Database | PostgreSQL |
+| Deployment Platform | Render |
 
 ## Future Enhancements
 
-- Email and SMS notifications for website downtime.
-- Customizable monitoring intervals.
-- Advanced historical performance analysis.
-- Additional monitoring metrics.
-- Improved graphical reports and analytics.
+- Implement email and SMS notifications for website downtime.
+- Provide customizable monitoring intervals.
+- Add advanced historical performance analysis.
+- Introduce additional website performance metrics.
+- Improve graphical reports and analytics.
 
-## Project Information
+## Project Status
 
-**Project Name:** SitePulse
+**Completed – Developed, deployed and tested.**
 
-**Project Title:** Website Availability and Performance Monitoring System
-
-**Project Type:** Web Application / Academic Microproject
-
-**Programming Language:** Python
-
-**Framework:** Flask
-
-**Database:** PostgreSQL
-
-**GitHub:** https://github.com/NNandish07
-
----
-
-*Developed as an academic microproject to demonstrate website availability monitoring and performance measurement using web technologies.*
+*Note: SitePulse is an academic micro-project developed to demonstrate website availability monitoring, response-time measurement and performance tracking using web technologies.*
